@@ -1,0 +1,8 @@
+[
+  { "code": "es_ES", "frequencyWords": "es", "opus": "es", "version": 1 },
+  { "code": "fr_FR", "frequencyWords": "fr", "opus": "fr", "version": 1 },
+  { "code": "de_DE", "frequencyWords": "de", "opus": "de", "version": 1 },
+  { "code": "it_IT", "frequencyWords": "it", "opus": "it", "version": 1 },
+  { "code": "ro_RO", "frequencyWords": "ro", "opus": "ro", "version": 1,
+    "fold": { "ş": "ș", "ţ": "ț", "Ş": "Ș", "Ţ": "Ț" } }
+]

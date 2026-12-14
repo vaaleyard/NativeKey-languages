@@ -1,0 +1,67 @@
+name: Release packs
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [languages.json, "scripts/**", .github/workflows/release.yml]
+
+permissions:
+  contents: read
+
+jobs:
+  languages:
+    runs-on: ubuntu-latest
+    outputs:
+      codes: ${{ steps.codes.outputs.codes }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: codes
+        run: echo "codes=$(jq -c '[.[].code]' languages.json)" >> "$GITHUB_OUTPUT"
+
+  pack:
+    needs: languages
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: true
+      matrix:
+        code: ${{ fromJSON(needs.languages.outputs.codes) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python3 scripts/build_pack.py "${{ matrix.code }}" work out
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pack-${{ matrix.code }}
+          path: out/
+
+  release:
+    needs: pack
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: pack-*
+          path: out
+          merge-multiple: true
+      - id: tag
+        run: echo "tag=packs-$(date -u +%Y%m%d)-${{ github.run_number }}" >> "$GITHUB_OUTPUT"
+      - run: python3 scripts/make_manifest.py out "${{ steps.tag.outputs.tag }}"
+      - name: Sizes
+        run: |
+          {
+            echo "| Pack | Zip | Unpacked | Words | Next words |"
+            echo "|---|---:|---:|---:|---:|"
+            jq -r '.packs[] | "| \(.code) | \(.size / 1000 | floor) KB | \(.unpackedSize / 1000 | floor) KB | \(.words) | \(.nextWords) |"' out/manifest.json
+          } | tee notes.md >> "$GITHUB_STEP_SUMMARY"
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "${{ steps.tag.outputs.tag }}" out/*.zip out/manifest.json NOTICE.md \
+            --title "${{ steps.tag.outputs.tag }}" --notes-file notes.md --latest

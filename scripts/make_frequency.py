@@ -1,0 +1,35 @@
+#!/usr/bin/env python3
+"""Adapts a FrequencyWords list into a NativeKey frequency list.
+
+Usage:
+    curl -s https://raw.githubusercontent.com/hermitdave/FrequencyWords/master/content/2018/ro/ro_50k.txt \\
+        | scripts/make_frequency.py > frequency.txt
+
+Reads "word count" lines, most frequent first. Writes one word per line in the same order:
+lowercased, NFC-normalized, without entries that hold digits or symbols, and without
+duplicates. Inner apostrophes and hyphens stay ("aujourd'hui", "c-a").
+"""
+
+import re
+import sys
+import unicodedata
+
+WORD = re.compile(r"[^\W\d_]+(?:['’-][^\W\d_]+)*")
+
+
+def main():
+    seen = set()
+    for line in sys.stdin:
+        fields = line.split()
+        if not fields:
+            continue
+        word = unicodedata.normalize("NFC", fields[0].lower())
+        if WORD.fullmatch(word) and word not in seen:
+            seen.add(word)
+            print(word)
+
+
+if __name__ == "__main__":
+    if len(sys.argv) != 1:
+        sys.exit(__doc__)
+    main()
