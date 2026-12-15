@@ -19,17 +19,18 @@ import sys
 import zipfile
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-FREQUENCY_URL = "https://raw.githubusercontent.com/hermitdave/FrequencyWords/master/content/2018/{0}/{0}_50k.txt"
+FREQUENCY_URL = "https://raw.githubusercontent.com/hermitdave/FrequencyWords/master/content/2018/{0}/{0}_{1}.txt"
 OPUS_URL = "https://object.pouta.csc.fi/OPUS-OpenSubtitles/v2018/mono/{0}.txt.gz"
 SUBTITLE_LINES = 20_000_000
-MIN_WORDS = 20_000
-MIN_NEXT_WORDS = 5_000
+# Small languages have short lists; below these, a pack is not worth shipping.
+MIN_WORDS = 1_000
+MAX_WORDS = 50_000
 
 NOTICE = """# {code}
 
 `frequency.txt` is adapted from the 50k list of
 [FrequencyWords](https://github.com/hermitdave/FrequencyWords) by Hermit Dave, built from
-OpenSubtitles 2018 (`content/2018/{fw}/{fw}_50k.txt`). Adaptation: lowercased,
+OpenSubtitles 2018 (`content/2018/{fw}/{fw}_{size}.txt`, first {max_words:,} words). Adaptation: lowercased,
 NFC-normalized, spellings folded to the ones the keyboard types, entries with digits or symbols and duplicates removed, counts dropped; one
 word per line, most frequent first.
 
@@ -62,8 +63,6 @@ def check(directory):
     keys = [line.split(b"\t", 1)[0] for line in lines[:-1]]
     if any(a >= b for a, b in zip(keys, keys[1:])):
         sys.exit("next_words.txt keys must rise strictly by UTF-8 bytes")
-    if len(keys) < MIN_NEXT_WORDS:
-        sys.exit(f"next_words.txt has only {len(keys)} entries")
     return len(words), len(keys)
 
 
@@ -76,13 +75,15 @@ def main(code, work, output):
 
     fw, opus = language["frequencyWords"], language["opus"]
     fold = f"| python3 {ROOT}/scripts/fold.py {shlex.quote(json.dumps(language['fold']))} " if "fold" in language else ""
-    run(f"curl -sSfL {FREQUENCY_URL.format(fw)} {fold}| python3 {ROOT}/scripts/make_frequency.py > {work}/frequency.txt")
+    size = language.get("frequencyList", "50k")
+    run(f"curl -sSfL {FREQUENCY_URL.format(fw, size)} {fold}| python3 {ROOT}/scripts/make_frequency.py "
+        f"| head -n {MAX_WORDS} > {work}/frequency.txt")
     # head closes the pipe early on purpose, which makes curl and gunzip complain; only the
     # last command's status matters.
     run(f"set +o pipefail; curl -sSL {OPUS_URL.format(opus)} 2>/dev/null | gunzip -c 2>/dev/null "
         f"| head -n {SUBTITLE_LINES} {fold}"
         f"| python3 {ROOT}/scripts/make_next_words.py {work}/frequency.txt {work}/next_words.txt")
-    (work / "NOTICE.md").write_text(NOTICE.format(code=code, fw=fw, opus=opus, lines=SUBTITLE_LINES), encoding="utf-8")
+    (work / "NOTICE.md").write_text(NOTICE.format(code=code, fw=fw, opus=opus, lines=SUBTITLE_LINES, size=size, max_words=MAX_WORDS), encoding="utf-8")
     words, next_words = check(work)
 
     pack = output / f"{code}.zip"

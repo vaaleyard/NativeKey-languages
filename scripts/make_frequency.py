@@ -7,8 +7,12 @@ Usage:
 
 Reads "word count" lines, most frequent first. Writes one word per line in the same order:
 lowercased, NFC-normalized, without entries that hold digits or symbols, and without
-duplicates. Inner apostrophes and hyphens stay ("aujourd'hui", "c-a").
+duplicates. Inner apostrophes and hyphens stay ("aujourd'hui", "c-a"). Words in another
+script than the list's own, taken from its 100 most common words, are dropped too: Serbian
+subtitles mix Latin and Cyrillic.
 """
+
+import collections
 
 import re
 import sys
@@ -17,8 +21,15 @@ import unicodedata
 WORD = re.compile(r"[^\W\d_]+(?:['’-][^\W\d_]+)*")
 
 
+def script(word):
+    """CYRILLIC, LATIN, GREEK…, or None for a word that mixes scripts."""
+    scripts = {unicodedata.name(c, "").split(" ")[0] for c in word if c.isalpha()}
+    return scripts.pop() if len(scripts) == 1 else None
+
+
 def main():
     seen = set()
+    words = []
     for line in sys.stdin:
         fields = line.split()
         if not fields:
@@ -26,6 +37,10 @@ def main():
         word = unicodedata.normalize("NFC", fields[0].lower())
         if WORD.fullmatch(word) and word not in seen:
             seen.add(word)
+            words.append(word)
+    own = collections.Counter(map(script, words[:100])).most_common(1)[0][0]
+    for word in words:
+        if script(word) == own:
             print(word)
 
 
