@@ -11,7 +11,7 @@ Each Release holds:
   size, sha256 and list sizes. The newest one is at
   `releases/latest/download/manifest.json`.
 - `<code>.zip`: `frequency.txt` (one word per line, most frequent first), `next_words.txt`
-  (a word, then its most common next words, tab-separated; sorted by UTF-8 key, with
+  (a word or a pair of words, then the most common next words, tab-separated; sorted by UTF-8 key, with
   sentence starts on the line whose key is empty) and `NOTICE.md`.
 
 The zips are reproducible: the same lists give the same sha256.

@@ -7,7 +7,8 @@ Usage:
     curl -s https://raw.githubusercontent.com/hermitdave/FrequencyWords/master/content/2018/ro/ro_50k.txt \\
         | scripts/make_frequency.py > frequency.txt
 
-Reads "word count" lines, most frequent first. Writes one word per line in the same order:
+Reads "word count" lines, most frequent first. Writes "word count" lines in the same order,
+for scripts/make_next_words.py to finish the list:
 lowercased, NFC-normalized, without entries that hold digits or symbols, and without
 duplicates. Inner apostrophes and hyphens stay ("aujourd'hui", "c-a"). Words in another
 script than the list's own, taken from its 100 most common words, are dropped too: Serbian
@@ -33,6 +34,7 @@ def script(word):
 def main(drop=""):
     seen = set()
     words = []
+    counts = {}
     for line in sys.stdin:
         fields = line.split()
         if not fields:
@@ -41,10 +43,11 @@ def main(drop=""):
         if WORD.fullmatch(word) and word not in seen and not any(c in drop for c in word):
             seen.add(word)
             words.append(word)
+            counts[word] = fields[1] if len(fields) > 1 else "1"
     own = collections.Counter(map(script, words[:100])).most_common(1)[0][0]
     for word in words:
         if script(word) == own:
-            print(word)
+            print(word, counts[word])
 
 
 if __name__ == "__main__":

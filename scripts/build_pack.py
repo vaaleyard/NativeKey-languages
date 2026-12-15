@@ -31,7 +31,7 @@ NOTICE = """# {code}
 `frequency.txt` is adapted from the 50k list of
 [FrequencyWords](https://github.com/hermitdave/FrequencyWords) by Hermit Dave, built from
 OpenSubtitles 2018 (`content/2018/{fw}/{fw}_{size}.txt`, first {max_words:,} words). Adaptation: lowercased,
-NFC-normalized, words in another script or with letters foreign to the language dropped, spellings folded to the ones the keyboard types, entries with digits or symbols and duplicates removed, counts dropped; one
+NFC-normalized, words in another script or with letters foreign to the language dropped, spellings folded to the ones the keyboard types, entries with digits or symbols and duplicates removed; contraction fragments replaced by the contractions counted in the subtitles below, where contractions are common; spellings without accents or apostrophe dropped when the full one is ten times as common; counts dropped; one
 word per line, most frequent first.
 
 `next_words.txt` is built by `scripts/make_next_words.py` from the first {lines:,} lines of
@@ -39,7 +39,7 @@ the OpenSubtitles 2018 corpus in
 [OPUS](https://opus.nlpl.eu/OpenSubtitles/corpus/version/OpenSubtitles) (`mono/{opus}.txt.gz`).
 Subtitles come from [opensubtitles.org](https://www.opensubtitles.org/). Only counts of
 adjacent words are kept, never the text; pairs are kept when both words are in
-`frequency.txt` and occur at least three times.
+`frequency.txt` and occur at least three times; each word keeps its 25 most common next words, and pairs of common words seen at least 200 times the 10 that most often follow them.
 
 P. Lison and J. Tiedemann (2016). OpenSubtitles2016: Extracting Large Parallel Corpora from
 Movie and TV Subtitles. LREC 2016.
@@ -77,12 +77,12 @@ def main(code, work, output):
     fold = f"| python3 {ROOT}/scripts/fold.py {shlex.quote(json.dumps(language['fold']))} " if "fold" in language else ""
     size = language.get("frequencyList", "50k")
     run(f"curl -sSfL {FREQUENCY_URL.format(fw, size)} {fold}| python3 {ROOT}/scripts/make_frequency.py {shlex.quote(language.get('dropLetters', ''))} "
-        f"| head -n {MAX_WORDS} > {work}/frequency.txt")
+        f"> {work}/counts.txt")
     # head closes the pipe early on purpose, which makes curl and gunzip complain; only the
     # last command's status matters.
     run(f"set +o pipefail; curl -sSL {OPUS_URL.format(opus)} 2>/dev/null | gunzip -c 2>/dev/null "
         f"| head -n {SUBTITLE_LINES} {fold}"
-        f"| python3 {ROOT}/scripts/make_next_words.py {work}/frequency.txt {work}/next_words.txt")
+        f"| python3 {ROOT}/scripts/make_next_words.py {work}/counts.txt {work}/frequency.txt {work}/next_words.txt")
     (work / "NOTICE.md").write_text(NOTICE.format(code=code, fw=fw, opus=opus, lines=SUBTITLE_LINES, size=size, max_words=MAX_WORDS), encoding="utf-8")
     words, next_words = check(work)
 
