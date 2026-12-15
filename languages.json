@@ -34,7 +34,7 @@
   {"code": "vi_VN", "frequencyWords": "vi", "opus": "vi", "version": 1},
   {"code": "bg_BG", "frequencyWords": "bg", "opus": "bg", "version": 1},
   {"code": "mk_MK", "frequencyWords": "mk", "opus": "mk", "version": 1},
-  {"code": "uk_UA", "frequencyWords": "uk", "opus": "uk", "version": 1},
+  {"code": "uk_UA", "frequencyWords": "uk", "opus": "uk", "version": 2, "dropLetters": "ыэъё"},
   {"code": "el_GR", "frequencyWords": "el", "opus": "el", "version": 1},
   {"code": "hy_AM", "frequencyWords": "hy", "opus": "hy", "version": 1, "frequencyList": "full"}
 ]

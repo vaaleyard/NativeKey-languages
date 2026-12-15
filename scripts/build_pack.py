@@ -31,7 +31,7 @@ NOTICE = """# {code}
 `frequency.txt` is adapted from the 50k list of
 [FrequencyWords](https://github.com/hermitdave/FrequencyWords) by Hermit Dave, built from
 OpenSubtitles 2018 (`content/2018/{fw}/{fw}_{size}.txt`, first {max_words:,} words). Adaptation: lowercased,
-NFC-normalized, spellings folded to the ones the keyboard types, entries with digits or symbols and duplicates removed, counts dropped; one
+NFC-normalized, words in another script or with letters foreign to the language dropped, spellings folded to the ones the keyboard types, entries with digits or symbols and duplicates removed, counts dropped; one
 word per line, most frequent first.
 
 `next_words.txt` is built by `scripts/make_next_words.py` from the first {lines:,} lines of
@@ -76,7 +76,7 @@ def main(code, work, output):
     fw, opus = language["frequencyWords"], language["opus"]
     fold = f"| python3 {ROOT}/scripts/fold.py {shlex.quote(json.dumps(language['fold']))} " if "fold" in language else ""
     size = language.get("frequencyList", "50k")
-    run(f"curl -sSfL {FREQUENCY_URL.format(fw, size)} {fold}| python3 {ROOT}/scripts/make_frequency.py "
+    run(f"curl -sSfL {FREQUENCY_URL.format(fw, size)} {fold}| python3 {ROOT}/scripts/make_frequency.py {shlex.quote(language.get('dropLetters', ''))} "
         f"| head -n {MAX_WORDS} > {work}/frequency.txt")
     # head closes the pipe early on purpose, which makes curl and gunzip complain; only the
     # last command's status matters.
