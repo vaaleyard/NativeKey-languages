@@ -36,5 +36,8 @@
   {"code": "mk_MK", "frequencyWords": "mk", "opus": "mk", "version": 1},
   {"code": "uk_UA", "frequencyWords": "uk", "opus": "uk", "version": 2, "dropLetters": "ыэъё"},
   {"code": "el_GR", "frequencyWords": "el", "opus": "el", "version": 1},
-  {"code": "hy_AM", "frequencyWords": "hy", "opus": "hy", "version": 1, "frequencyList": "full"}
+  {"code": "hy_AM", "frequencyWords": "hy", "opus": "hy", "version": 1, "frequencyList": "full"},
+  {"code": "ar", "frequencyWords": "ar", "opus": "ar", "version": 1},
+  {"code": "he_IL", "frequencyWords": "he", "opus": "he", "version": 1},
+  {"code": "fa_IR", "frequencyWords": "fa", "opus": "fa", "version": 1, "fold": {"ي": "ی", "ك": "ک"}}
 ]
